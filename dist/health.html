@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pomodoro Timer - Health Check</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+            color: #333;
+        }
+        .status {
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .healthy {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .unhealthy {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .check {
+            margin: 10px 0;
+            padding: 10px;
+            border-left: 4px solid #007bff;
+            background-color: #f8f9fa;
+        }
+        .check.passed {
+            border-left-color: #28a745;
+        }
+        .check.failed {
+            border-left-color: #dc3545;
+        }
+        .timestamp {
+            color: #6c757d;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <h1>🍅 Pomodoro Timer - Health Status</h1>
+    
+    <div id="status" class="status healthy">
+        <h2>Status: <span id="status-text">Healthy</span></h2>
+        <p class="timestamp" id="timestamp">Last checked: Loading...</p>
+    </div>
+
+    <h3>System Checks</h3>
+    <div id="checks">
+        <div class="check">
+            <strong>Application Loaded</strong>
+            <div>Checking if main application bundle is available...</div>
+        </div>
+        <div class="check">
+            <strong>API Connectivity</strong>
+            <div>Checking API endpoints...</div>
+        </div>
+        <div class="check">
+            <strong>Local Storage</strong>
+            <div>Checking browser storage capabilities...</div>
+        </div>
+        <div class="check">
+            <strong>Timer Functionality</strong>
+            <div>Testing timer accuracy...</div>
+        </div>
+    </div>
+
+    <h3>System Information</h3>
+    <div id="system-info">
+        <p>Loading system information...</p>
+    </div>
+
+    <script>
+        // Health check configuration
+        const healthConfig = {
+            checks: [
+                {
+                    name: 'Application Loaded',
+                    test: () => {
+                        return typeof window !== 'undefined' && 
+                               document.readyState === 'complete';
+                    }
+                },
+                {
+                    name: 'Local Storage',
+                    test: () => {
+                        try {
+                            localStorage.setItem('health-test', 'test');
+                            localStorage.removeItem('health-test');
+                            return true;
+                        } catch (e) {
+                            return false;
+                        }
+                    }
+                },
+                {
+                    name: 'Timer Functionality',
+                    test: () => {
+                        return 'requestAnimationFrame' in window &&
+                               'performance' in window;
+                    }
+                }
+            ],
+            updateInterval: 30000 // 30 seconds
+        };
+
+        // Perform health checks
+        function performHealthChecks() {
+            const checksContainer = document.getElementById('checks');
+            const statusElement = document.getElementById('status');
+            const statusText = document.getElementById('status-text');
+            const timestampElement = document.getElementById('timestamp');
+            
+            let allHealthy = true;
+            const now = new Date();
+            
+            checksContainer.innerHTML = '';
+            
+            healthConfig.checks.forEach(check => {
+                const checkElement = document.createElement('div');
+                checkElement.className = 'check';
+                
+                try {
+                    const passed = check.test();
+                    checkElement.classList.add(passed ? 'passed' : 'failed');
+                    
+                    checkElement.innerHTML = `
+                        <strong>${check.name}</strong>
+                        <div>${passed ? '✓ Passed' : '✗ Failed'}</div>
+                    `;
+                    
+                    if (!passed) allHealthy = false;
+                } catch (error) {
+                    checkElement.classList.add('failed');
+                    checkElement.innerHTML = `
+                        <strong>${check.name}</strong>
+                        <div>✗ Error: ${error.message}</div>
+                    `;
+                    allHealthy = false;
+                }
+                
+                checksContainer.appendChild(checkElement);
+            });
+            
+            // Update status
+            if (allHealthy) {
+                statusElement.className = 'status healthy';
+                statusText.textContent = 'Healthy';
+            } else {
+                statusElement.className = 'status unhealthy';
+                statusText.textContent = 'Unhealthy';
+            }
+            
+            timestampElement.textContent = `Last checked: ${now.toLocaleString()}`;
+            
+            // Update system info
+            const systemInfo = document.getElementById('system-info');
+            systemInfo.innerHTML = `
+                <p><strong>User Agent:</strong> ${navigator.userAgent}</p>
+                <p><strong>Platform:</strong> ${navigator.platform}</p>
+                <p><strong>Screen Resolution:</strong> ${screen.width}x${screen.height}</p>
+                <p><strong>Timezone:</strong> ${Intl.DateTimeFormat().resolvedOptions().timeZone}</p>
+                <p><strong>Local Time:</strong> ${now.toLocaleString()}</p>
+            `;
+        }
+        
+        // Initial check
+        performHealthChecks();
+        
+        // Periodic checks
+        setInterval(performHealthChecks, healthConfig.updateInterval);
+        
+        // Expose health status for monitoring
+        window.getHealthStatus = () => {
+            const results = {};
+            healthConfig.checks.forEach(check => {
+                try {
+                    results[check.name] = check.test();
+                } catch (error) {
+                    results[check.name] = false;
+                }
+            });
+            
+            return {
+                timestamp: new Date().toISOString(),
+                healthy: Object.values(results).every(r => r === true),
+                checks: results,
+                userAgent: navigator.userAgent,
+                platform: navigator.platform
+            };
+        };
+    </script>
+</body>
+</html>
